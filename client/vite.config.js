@@ -7,7 +7,8 @@ import path from 'node:path';
 // Set VITE_SITE_URL (e.g. https://cavokitchen.com) in client/.env.production once the domain is bought.
 function seo(siteUrl, mediaUrl) {
   const reviewsDir = path.resolve('public/reviews');
-  const videos = () => fs.readdirSync(reviewsDir).filter((f) => f.endsWith('.mp4')).sort();
+  // Posters (in git) stand in for the mp4s, which live on R2 and are not in the repo.
+  const videos = () => fs.readdirSync(reviewsDir).filter((f) => f.endsWith('.jpg')).map((f) => f.replace('.jpg', '.mp4')).sort();
   return {
     name: 'cavo-seo',
     transformIndexHtml(html) {
@@ -17,7 +18,7 @@ function seo(siteUrl, mediaUrl) {
         description: 'A CAVO client shares their custom kitchen design and installation experience in New Cairo, Egypt.',
         thumbnailUrl: `${mediaUrl}/reviews/${f.replace('.mp4', '.jpg')}`,
         contentUrl: `${mediaUrl}/reviews/${f}`,
-        uploadDate: fs.statSync(path.join(reviewsDir, f)).mtime.toISOString(),
+        uploadDate: fs.statSync(path.join(reviewsDir, f.replace('.mp4', '.jpg'))).mtime.toISOString(),
       }));
       const ld = `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': nodes })}</script>`;
       return html.replace('</head>', `${ld}\n  </head>`).replaceAll('__SITE_URL__', siteUrl);
