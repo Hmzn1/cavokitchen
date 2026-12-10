@@ -18,6 +18,15 @@ const reviews=['reviews/review-01.mp4','reviews/review-02.mp4','reviews/review-0
 function App(){
  const [lang,setLang]=useState('en'); const [menuOpen,setMenuOpen]=useState(false); const [banner,setBanner]=useState(true); const ar=lang==='ar';
  const closeMenu=()=>setMenuOpen(false);
+ useEffect(()=>{ // mark the gallery card nearest the viewport center as active
+  const cards=[...document.querySelectorAll('.food-card')]; let raf=0;
+  const update=()=>{raf=0;const cx=innerWidth/2,cy=innerHeight/2;let best=null,min=Infinity;
+   cards.forEach(c=>{const r=c.getBoundingClientRect();if(r.bottom<0||r.top>innerHeight)return;const d=Math.hypot(r.left+r.width/2-cx,r.top+r.height/2-cy);if(d<min){min=d;best=c;}});
+   cards.forEach(c=>c.classList.toggle('is-active',c===best));};
+  const queue=()=>{if(!raf)raf=requestAnimationFrame(update);};
+  update();addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue);
+  return()=>{removeEventListener('scroll',queue);removeEventListener('resize',queue);cancelAnimationFrame(raf);};
+ },[]);
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=ar?'rtl':'ltr';},[lang,ar]);
  return <div className={`site ${ar?'site-ar':''}`} lang={lang} dir={ar?'rtl':'ltr'}>
   {banner&&<div className="announce" role="region" aria-label={ar?'إعلان':'Announcement'}><span className="announce-tag">{ar?'فرع جديد':'NEW BRANCH'}</span><p>{ar?<>كافو يفتتح قريبًا في <b>سنترادا هاب مول — الشيخ زايد</b>، الجيزة</>:<>CAVO is opening at <b>Centrada Hub Mall — Sheikh Zayed</b>, Giza</>}</p><a href={centradaMap} target="_blank" rel="noreferrer"><MapPin size={13}/>{ar?'الموقع على الخريطة':'View location'}</a><button className="announce-close" onClick={()=>setBanner(false)} aria-label={ar?'إغلاق':'Dismiss announcement'}><X size={14}/></button></div>}
