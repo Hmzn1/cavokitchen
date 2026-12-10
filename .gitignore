@@ -1,0 +1,9 @@
+node_modules/
+client/dist/
+.env
+.env.local
+# raw footage and exports; review videos are served from Cloudflare R2
+client/public/*.zip
+client/public/17-9.mp4
+client/public/0601*
+client/public/reviews/*.mp4
