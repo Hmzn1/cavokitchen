@@ -844,3 +844,4 @@ h2 em {
 .site-ar .review-prev{left:auto;right:12px}.site-ar .review-next{right:auto;left:12px}
 @media(max-width:480px){.review-grid{padding-inline:calc(50% - 105px)}.review-card{flex-basis:210px}.review-arrow{width:36px;height:36px}.review-prev{left:6px}.review-next{right:6px}.site-ar .review-prev{left:auto;right:6px}.site-ar .review-next{right:auto;left:6px}}
 @media(prefers-reduced-motion:reduce){.review-card{transition:none}.review-card.is-center{transform:none}.review-grid{scroll-behavior:auto}}
+.review-card{border-radius:18px;overflow:hidden}
