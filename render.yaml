@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: cavo-api
+    runtime: node
+    plan: free # free plan sleeps when idle: first upload after a quiet spell can be slow. Use "starter" to stay awake.
+    buildCommand: npm install --workspace server
+    startCommand: npm run start --workspace server
+    healthCheckPath: /api/health
+    envVars:
+      - key: CLIENT_ORIGIN
+        value: https://cavokitchen.com
+      - key: BOT_TOKEN
+        sync: false # you type this in the Render dashboard
+      - key: CHAT_ID
+        sync: false
