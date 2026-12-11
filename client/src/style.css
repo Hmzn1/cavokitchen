@@ -847,7 +847,7 @@ h2 em {
 .review-card{border-radius:18px;overflow:hidden}
 
 /* preliminary pricing form (reuses .reserve / .reserve-form look) */
-.pricing-dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.pricing-dims{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
 .pricing-calc{margin:-6px 0 24px;font-size:10px;letter-spacing:.1em;color:#858178}.pricing-calc b{color:#e8c18e;font-weight:500}
 .reserve-form input.pricing-file{border-bottom:0;padding:10px 0;color:#aaa69d}
 .pricing-file::file-selector-button{font:inherit;font-size:11px;margin-inline-end:14px;padding:11px 16px;border:1px solid #b8894e90;background:transparent;color:#e8c18e;cursor:pointer}
@@ -858,7 +858,7 @@ h2 em {
 .pricing-bar::-webkit-progress-bar{background:#ffffff1f}.pricing-bar::-webkit-progress-value{background:#b8894e}.pricing-bar::-moz-progress-bar{background:#b8894e}
 .form-error{color:#e0866f}
 .submit-button:disabled{opacity:.55;cursor:not-allowed;transform:none}
-@media(max-width:480px){.pricing-dims{gap:12px}}
+
 
 /* pricing popup */
 .pricing-overlay{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:#0a0a09d9;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:pfade .25s ease-out}
@@ -882,3 +882,5 @@ h2 em {
 .pricing-pick-btn:hover{background:#b8894e22}
 @media(max-width:480px){.pricing-pick-btn{flex:1 1 100%;justify-content:center}}
 .reserve-form .pricing-pick input[type=file]{display:none}
+
+@media(max-width:800px){.review-arrow{display:none}}

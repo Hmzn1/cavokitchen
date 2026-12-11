@@ -24,10 +24,10 @@ app.post('/api/pricing', upload.single('video'), async (req, res) => {
   const { BOT_TOKEN, CHAT_ID } = process.env;
   if (!BOT_TOKEN || !CHAT_ID) return res.status(500).json({ error: 'Server is not configured.' });
   const name = (req.body.name || '').trim().slice(0, 100), phone = (req.body.phone || '').trim().slice(0, 50), address = (req.body.address || '').trim().slice(0, 300);
-  const L = dim(req.body.length), W = dim(req.body.width), H = dim(req.body.height);
-  if (!name || phone.length < 7 || !address || !L || !W || !H) return res.status(400).json({ error: 'Please fill in all required fields.' });
+  const walls = [1, 2, 3, 4].map((n) => dim(req.body[`wall${n}`])), H = dim(req.body.height);
+  if (!name || phone.length < 7 || !address || walls.includes(null) || !H) return res.status(400).json({ error: 'Please fill in all required fields.' });
   if (!req.file?.mimetype.startsWith('video/')) return res.status(400).json({ error: 'Please attach a video.' });
-  const caption = `<b>🏠 New preliminary pricing request</b>\n\n<b>Name:</b> ${esc(name)}\n<b>Phone:</b> ${esc(phone)}\n<b>Address:</b> ${esc(address)}\n<b>Room:</b> ${L} × ${W} × ${H} m\n<b>Area:</b> ${(L * W).toFixed(2)} m² · <b>Volume:</b> ${(L * W * H).toFixed(2)} m³`;
+  const caption = `<b>🏠 New preliminary pricing request</b>\n\n<b>Name:</b> ${esc(name)}\n<b>Phone:</b> ${esc(phone)}\n<b>Address:</b> ${esc(address)}\n<b>Walls:</b> ${walls.join(' / ')} m\n<b>Ceiling height:</b> ${H} m`;
   const form = new FormData();
   form.append('chat_id', CHAT_ID); form.append('caption', caption); form.append('parse_mode', 'HTML'); form.append('supports_streaming', 'true');
   form.append('video', new Blob([req.file.buffer], { type: req.file.mimetype }), req.file.originalname || 'room.mp4');

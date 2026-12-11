@@ -18,12 +18,10 @@ const reviews=['reviews/review-01.mp4','reviews/review-02.mp4','reviews/review-0
 const MAX_VIDEO=45*1024*1024; // Telegram bots accept up to 50 MB
 function PricingForm({ar,modal,onClose}){
  const t=(en,a)=>ar?a:en;
- const [dims,setDims]=useState({l:'',w:'',h:''}); const [file,setFile]=useState(null); const [preview,setPreview]=useState('');
+ const [file,setFile]=useState(null); const [preview,setPreview]=useState('');
  const [progress,setProgress]=useState(null); const [status,setStatus]=useState({text:'',err:false}); const galleryRef=useRef(null); const cameraRef=useRef(null);
- const area=dims.l*dims.w||0, vol=dims.l*dims.w*dims.h||0;
  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
  const clear=()=>{setFile(null);setPreview('');[galleryRef,cameraRef].forEach(r=>{if(r.current)r.current.value='';});};
- const dim=k=>e=>setDims({...dims,[k]:e.target.value});
  const pick=e=>{const f=e.target.files[0];if(!f)return clear();
   if(f.size>MAX_VIDEO){clear();return setStatus({err:true,text:t(`This video is ${(f.size/1048576).toFixed(1)} MB. The limit is 45 MB, please record a shorter clip.`,`حجم الفيديو ${(f.size/1048576).toFixed(1)} ميجابايت والحد الأقصى ٤٥ ميجابايت، من فضلك صوّر فيديو أقصر.`)});}
   setStatus({text:''});setFile(f);setPreview(URL.createObjectURL(f));};
@@ -32,7 +30,7 @@ function PricingForm({ar,modal,onClose}){
   const xhr=new XMLHttpRequest();xhr.open('POST',`${import.meta.env.VITE_API_URL||''}/api/pricing`);
   xhr.upload.onprogress=ev=>{if(ev.lengthComputable){const p=Math.round(ev.loaded/ev.total*100);setProgress(p);setStatus({text:t(`Uploading… ${p}%`,`جاري الرفع… ${p}%`)});}};
   xhr.onload=()=>{setProgress(null);
-   if(xhr.status===200){form.reset();clear();setDims({l:'',w:'',h:''});setStatus({text:t('Thank you. We received your request and will contact you soon.','شكرًا لك. استلمنا طلبك وسنتواصل معك قريبًا.')});}
+   if(xhr.status===200){form.reset();clear();setStatus({text:t('Thank you. We received your request and will contact you soon.','شكرًا لك. استلمنا طلبك وسنتواصل معك قريبًا.')});}
    else{let m=t('Something went wrong, please try again.','حدث خطأ، من فضلك حاول مرة أخرى.');try{m=JSON.parse(xhr.responseText).error||m;}catch{}setStatus({err:true,text:m});}};
   xhr.onerror=()=>{setProgress(null);setStatus({err:true,text:t('Network error. Please check your connection and try again.','خطأ في الاتصال. تأكد من الإنترنت وحاول مرة أخرى.')});};
   setProgress(0);setStatus({text:t('Uploading… 0%','جاري الرفع… ٠%')});const fd=new FormData(form);fd.set('video',file);xhr.send(fd);};
@@ -40,8 +38,7 @@ function PricingForm({ar,modal,onClose}){
  const form=<form className="reserve-form" onSubmit={submit}>
    <div className="form-row"><label>{t('NAME','الاسم')}<input name="name" required maxLength="100" autoComplete="name"/></label><label>{t('PHONE','الهاتف')}<input name="phone" type="tel" dir="ltr" required minLength="7" maxLength="50" autoComplete="tel"/></label></div>
    <label>{t('ADDRESS (CITY, DISTRICT, STREET)','العنوان (المدينة، الحي، الشارع)')}<textarea name="address" required maxLength="300" rows="2" autoComplete="street-address"/></label>
-   <div className="pricing-dims">{[['l','length',t('LENGTH (M)','الطول (م)')],['w','width',t('WIDTH (M)','العرض (م)')],['h','height',t('HEIGHT (M)','الارتفاع (م)')]].map(([k,n,label])=><label key={k}>{label}<input name={n} type="number" dir="ltr" min="0.1" max="999" step="0.01" inputMode="decimal" required value={dims[k]} onChange={dim(k)}/></label>)}</div>
-   <p className="pricing-calc">{t('AREA','المساحة')} <b>{area.toFixed(2)} m²</b> · {t('VOLUME','الحجم')} <b>{vol.toFixed(2)} m³</b></p>
+   <div className="pricing-pick-label">{t('WALL LENGTHS (M)','أطوال الحوائط (م)')}</div><div className="pricing-dims">{[1,2,3,4].map(n=><label key={n}>{t(`WALL ${n}`,`الحائط ${n}`)}<input name={`wall${n}`} type="number" dir="ltr" min="0.1" max="999" step="0.01" inputMode="decimal" required/></label>)}<label>{t('CEILING HEIGHT','ارتفاع السقف')}<input name="height" type="number" dir="ltr" min="0.1" max="999" step="0.01" inputMode="decimal" required/></label></div>
    <div className="pricing-pick"><span className="pricing-pick-label">{t('ROOM VIDEO (MAX 45 MB)','فيديو الغرفة (حتى ٤٥ ميجابايت)')}</span><div className="pricing-pick-row"><button type="button" className="pricing-pick-btn" onClick={()=>cameraRef.current.click()}><Video size={16}/>{t('Record a video','تسجيل فيديو')}</button><button type="button" className="pricing-pick-btn" onClick={()=>galleryRef.current.click()}><ImageIcon size={16}/>{t('Choose from gallery','اختيار من المعرض')}</button></div><input ref={cameraRef} type="file" accept="video/*" capture="environment" hidden onChange={pick}/><input ref={galleryRef} type="file" accept="video/*" hidden onChange={pick}/></div>
    {preview&&<><video className="pricing-video" src={preview} controls playsInline/><button type="button" className="under-link pricing-remove" onClick={clear}><X size={14}/>{t('Remove / re-record','حذف / إعادة التصوير')}</button></>}
    {progress!==null&&<progress className="pricing-bar" value={progress} max="100"/>}
