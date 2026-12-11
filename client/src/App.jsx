@@ -16,7 +16,7 @@ const projects=[
 const media=import.meta.env.VITE_MEDIA_URL||''; // R2 public URL for reviews/, empty = same site
 const reviews=['reviews/review-01.mp4','reviews/review-02.mp4','reviews/review-03.mp4','reviews/review-04.mp4',...Array.from({length:14},(_,i)=>`reviews/review-${String(i+5).padStart(2,'0')}.mp4`)];
 const MAX_VIDEO=45*1024*1024; // Telegram bots accept up to 50 MB
-function PricingForm({ar}){
+function PricingForm({ar,modal,onClose}){
  const t=(en,a)=>ar?a:en;
  const [dims,setDims]=useState({l:'',w:'',h:''}); const [file,setFile]=useState(null); const [preview,setPreview]=useState('');
  const [progress,setProgress]=useState(null); const [status,setStatus]=useState({text:'',err:false}); const fileRef=useRef(null);
@@ -36,8 +36,8 @@ function PricingForm({ar}){
    else{let m=t('Something went wrong, please try again.','حدث خطأ، من فضلك حاول مرة أخرى.');try{m=JSON.parse(xhr.responseText).error||m;}catch{}setStatus({err:true,text:m});}};
   xhr.onerror=()=>{setProgress(null);setStatus({err:true,text:t('Network error. Please check your connection and try again.','خطأ في الاتصال. تأكد من الإنترنت وحاول مرة أخرى.')});};
   setProgress(0);setStatus({text:t('Uploading… 0%','جاري الرفع… ٠%')});xhr.send(new FormData(form));};
- return <section className="reserve section-pad" id="pricing"><div className="reserve-copy"><div className="section-kicker">{t('PRELIMINARY PRICING','تسعير مبدئي')}</div><h2>{ar?<>اعرف السعر<br/><em>قبل أن نبدأ.</em></>:<>Know the price<br/><em>before we begin.</em></>}</h2><p>{t('Share your room measurements and a short video. Our team will review them and send you a preliminary price.','شارك مقاسات الغرفة وفيديو قصير، وسيراجعها فريقنا ويرسل لك سعرًا مبدئيًا.')}</p></div>
-  <form className="reserve-form" onSubmit={submit}>
+ const copy=<div className="reserve-copy"><div className="section-kicker">{t('PRELIMINARY PRICING','تسعير مبدئي')}</div><h2>{ar?<>اعرف السعر<br/><em>قبل أن نبدأ.</em></>:<>Know the price<br/><em>before we begin.</em></>}</h2><p>{t('Share your room measurements and a short video. Our team will review them and send you a preliminary price.','شارك مقاسات الغرفة وفيديو قصير، وسيراجعها فريقنا ويرسل لك سعرًا مبدئيًا.')}</p></div>;
+ const form=<form className="reserve-form" onSubmit={submit}>
    <div className="form-row"><label>{t('NAME','الاسم')}<input name="name" required maxLength="100" autoComplete="name"/></label><label>{t('PHONE','الهاتف')}<input name="phone" type="tel" dir="ltr" required minLength="7" maxLength="50" autoComplete="tel"/></label></div>
    <label>{t('ADDRESS (CITY, DISTRICT, STREET)','العنوان (المدينة، الحي، الشارع)')}<textarea name="address" required maxLength="300" rows="2" autoComplete="street-address"/></label>
    <div className="pricing-dims">{[['l','length',t('LENGTH (M)','الطول (م)')],['w','width',t('WIDTH (M)','العرض (م)')],['h','height',t('HEIGHT (M)','الارتفاع (م)')]].map(([k,n,label])=><label key={k}>{label}<input name={n} type="number" dir="ltr" min="0.1" max="999" step="0.01" inputMode="decimal" required value={dims[k]} onChange={dim(k)}/></label>)}</div>
@@ -47,10 +47,12 @@ function PricingForm({ar}){
    {progress!==null&&<progress className="pricing-bar" value={progress} max="100"/>}
    <p className={`form-status ${status.err?'form-error':''}`} role="status" aria-live="polite">{status.text}</p>
    <button className="button button-gold submit-button" type="submit" disabled={progress!==null}>{t('Request pricing','اطلب التسعير')} <ArrowUpRight size={16}/></button>
-  </form></section>;
+  </form>;
+ if(!modal)return <section className="reserve section-pad" id="pricing">{copy}<div className="pricing-frame">{form}</div></section>;
+ return <div className="pricing-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className="pricing-modal" role="dialog" aria-modal="true" aria-label={t('Preliminary pricing','تسعير مبدئي')}><button type="button" className="pricing-close" onClick={onClose} aria-label={t('Close','إغلاق')}><X size={18}/></button>{copy}{form}</div></div>;
 }
 function App(){
- const [lang,setLang]=useState('en'); const [menuOpen,setMenuOpen]=useState(false); const [banner,setBanner]=useState(true); const ar=lang==='ar';
+ const [popup,setPopup]=useState(false); const [lang,setLang]=useState('en'); const [menuOpen,setMenuOpen]=useState(false); const [banner,setBanner]=useState(true); const ar=lang==='ar';
  const closeMenu=()=>setMenuOpen(false);
  useEffect(()=>{ // mark the gallery card nearest the viewport center as active
   const cards=[...document.querySelectorAll('.food-card')]; let raf=0;
@@ -72,6 +74,14 @@ function App(){
   update();g.addEventListener('scroll',queue,{passive:true});addEventListener('resize',queue);g.addEventListener('play',onPlay,true);
   return()=>{g.removeEventListener('scroll',queue);removeEventListener('resize',queue);g.removeEventListener('play',onPlay,true);cancelAnimationFrame(raf);};
  },[]);
+ useEffect(()=>{ // show the pricing popup once per visit, a few seconds after arrival
+  if(sessionStorage.getItem('pricingPopup')||location.hash==='#pricing')return;
+  const id=setTimeout(()=>{sessionStorage.setItem('pricingPopup','1');setPopup(true);},8000);return()=>clearTimeout(id);
+ },[]);
+ useEffect(()=>{ // Esc closes, page behind does not scroll while open
+  if(!popup)return;const k=e=>{if(e.key==='Escape')setPopup(false);};addEventListener('keydown',k);document.body.style.overflow='hidden';
+  return()=>{removeEventListener('keydown',k);document.body.style.overflow='';};
+ },[popup]);
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=ar?'rtl':'ltr';},[lang,ar]);
  return <div className={`site ${ar?'site-ar':''}`} lang={lang} dir={ar?'rtl':'ltr'}>
   {banner&&<div className="announce" role="region" aria-label={ar?'إعلان':'Announcement'}><span className="announce-tag">{ar?'فرع جديد':'NEW BRANCH'}</span><p>{ar?<>كافو يفتتح قريبًا في <b>سنترادا هاب مول — الشيخ زايد</b>، الجيزة</>:<>CAVO is opening at <b>Centrada Hub Mall — Sheikh Zayed</b>, Giza</>}</p><a href={centradaMap} target="_blank" rel="noreferrer"><MapPin size={13}/>{ar?'الموقع على الخريطة':'View location'}</a><button className="announce-close" onClick={()=>setBanner(false)} aria-label={ar?'إغلاق':'Dismiss announcement'}><X size={14}/></button></div>}
@@ -95,7 +105,7 @@ function App(){
     <a className="branch-card branch-card-new" href={centradaMap} target="_blank" rel="noreferrer"><MapPin/><span className="branch-label">{ar?'فرع جديد · قريبًا':'NEW BRANCH · OPENING SOON'}</span><strong>{ar?'سنترادا هاب مول':'Centrada Hub Mall'}</strong><em>{ar?'الشيخ زايد، الجيزة':'Sheikh Zayed, Giza'}</em><ArrowUpRight className="branch-go"/></a>
    </div>
    <div className="footer-bottom"><div className="footer-social"><a href={instagram} target="_blank" rel="noreferrer" aria-label="Instagram"><Instagram/></a><a href={facebook} target="_blank" rel="noreferrer" aria-label="Facebook"><Facebook/></a><a className="footer-phone" href="tel:+201066310211" dir="ltr"><Phone size={16}/>0106 631 0211</a><a className="footer-whatsapp" href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle size={16}/>{ar?'تواصل عبر واتساب':'Chat on WhatsApp'}</a></div><small>© {new Date().getFullYear()} CAVO</small></div>
-  </footer><a className="whatsapp-float" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Chat with CAVO on WhatsApp"><MessageCircle/></a>
+  </footer><button type="button" className="pricing-fab" onClick={()=>setPopup(true)}>{ar?'اطلب تسعير مبدئي':'Get a free price'} <ArrowUpRight size={15}/></button>{popup&&<PricingForm ar={ar} modal onClose={()=>setPopup(false)}/>}<a className="whatsapp-float" href={whatsapp} target="_blank" rel="noreferrer" aria-label="Chat with CAVO on WhatsApp"><MessageCircle/></a>
  </div>;
 }
 export default App;
