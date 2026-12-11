@@ -875,3 +875,10 @@ h2 em {
 .pricing-frame{align-self:start;background:#141412;border:1px solid #b8894e80;box-shadow:0 30px 90px #0008,0 0 60px #b8894e22;padding:40px}
 .reserve:has(.pricing-frame){background:#10100f}
 @media(max-width:480px){.pricing-frame{padding:28px 20px}}
+.pricing-pick{margin-bottom:21px}
+.pricing-pick-label{display:block;color:#bcb7ae;font-size:10px;letter-spacing:.06em;margin-bottom:12px}
+.pricing-pick-row{display:flex;flex-wrap:wrap;gap:12px}
+.pricing-pick-btn{display:inline-flex;align-items:center;gap:10px;padding:13px 18px;border:1px solid #b8894e90;background:transparent;color:#e8c18e;font-size:11px;letter-spacing:.03em;cursor:pointer;transition:background .2s}
+.pricing-pick-btn:hover{background:#b8894e22}
+@media(max-width:480px){.pricing-pick-btn{flex:1 1 100%;justify-content:center}}
+.reserve-form .pricing-pick input[type=file]{display:none}

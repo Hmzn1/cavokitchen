@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { ArrowUpRight, Instagram, Facebook, MessageCircle, Menu as MenuIcon, X, Ruler, Hammer, Sparkles, MapPin, Phone, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowUpRight, Instagram, Facebook, MessageCircle, Menu as MenuIcon, X, Video, Image as ImageIcon, Ruler, Hammer, Sparkles, MapPin, Phone, ChevronLeft, ChevronRight } from 'lucide-react';
 const instagram='https://www.instagram.com/cavo_kitchen/';
 const facebook='https://www.facebook.com/share/17uPBXbkK8/';
 const whatsapp='https://wa.me/message/QMPKL7ZKLJXOH1';
@@ -19,10 +19,10 @@ const MAX_VIDEO=45*1024*1024; // Telegram bots accept up to 50 MB
 function PricingForm({ar,modal,onClose}){
  const t=(en,a)=>ar?a:en;
  const [dims,setDims]=useState({l:'',w:'',h:''}); const [file,setFile]=useState(null); const [preview,setPreview]=useState('');
- const [progress,setProgress]=useState(null); const [status,setStatus]=useState({text:'',err:false}); const fileRef=useRef(null);
+ const [progress,setProgress]=useState(null); const [status,setStatus]=useState({text:'',err:false}); const galleryRef=useRef(null); const cameraRef=useRef(null);
  const area=dims.l*dims.w||0, vol=dims.l*dims.w*dims.h||0;
  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
- const clear=()=>{setFile(null);setPreview('');if(fileRef.current)fileRef.current.value='';};
+ const clear=()=>{setFile(null);setPreview('');[galleryRef,cameraRef].forEach(r=>{if(r.current)r.current.value='';});};
  const dim=k=>e=>setDims({...dims,[k]:e.target.value});
  const pick=e=>{const f=e.target.files[0];if(!f)return clear();
   if(f.size>MAX_VIDEO){clear();return setStatus({err:true,text:t(`This video is ${(f.size/1048576).toFixed(1)} MB. The limit is 45 MB, please record a shorter clip.`,`حجم الفيديو ${(f.size/1048576).toFixed(1)} ميجابايت والحد الأقصى ٤٥ ميجابايت، من فضلك صوّر فيديو أقصر.`)});}
@@ -35,14 +35,14 @@ function PricingForm({ar,modal,onClose}){
    if(xhr.status===200){form.reset();clear();setDims({l:'',w:'',h:''});setStatus({text:t('Thank you. We received your request and will contact you soon.','شكرًا لك. استلمنا طلبك وسنتواصل معك قريبًا.')});}
    else{let m=t('Something went wrong, please try again.','حدث خطأ، من فضلك حاول مرة أخرى.');try{m=JSON.parse(xhr.responseText).error||m;}catch{}setStatus({err:true,text:m});}};
   xhr.onerror=()=>{setProgress(null);setStatus({err:true,text:t('Network error. Please check your connection and try again.','خطأ في الاتصال. تأكد من الإنترنت وحاول مرة أخرى.')});};
-  setProgress(0);setStatus({text:t('Uploading… 0%','جاري الرفع… ٠%')});xhr.send(new FormData(form));};
+  setProgress(0);setStatus({text:t('Uploading… 0%','جاري الرفع… ٠%')});const fd=new FormData(form);fd.set('video',file);xhr.send(fd);};
  const copy=<div className="reserve-copy"><div className="section-kicker">{t('PRELIMINARY PRICING','تسعير مبدئي')}</div><h2>{ar?<>اعرف السعر<br/><em>قبل أن نبدأ.</em></>:<>Know the price<br/><em>before we begin.</em></>}</h2><p>{t('Share your room measurements and a short video. Our team will review them and send you a preliminary price.','شارك مقاسات الغرفة وفيديو قصير، وسيراجعها فريقنا ويرسل لك سعرًا مبدئيًا.')}</p></div>;
  const form=<form className="reserve-form" onSubmit={submit}>
    <div className="form-row"><label>{t('NAME','الاسم')}<input name="name" required maxLength="100" autoComplete="name"/></label><label>{t('PHONE','الهاتف')}<input name="phone" type="tel" dir="ltr" required minLength="7" maxLength="50" autoComplete="tel"/></label></div>
    <label>{t('ADDRESS (CITY, DISTRICT, STREET)','العنوان (المدينة، الحي، الشارع)')}<textarea name="address" required maxLength="300" rows="2" autoComplete="street-address"/></label>
    <div className="pricing-dims">{[['l','length',t('LENGTH (M)','الطول (م)')],['w','width',t('WIDTH (M)','العرض (م)')],['h','height',t('HEIGHT (M)','الارتفاع (م)')]].map(([k,n,label])=><label key={k}>{label}<input name={n} type="number" dir="ltr" min="0.1" max="999" step="0.01" inputMode="decimal" required value={dims[k]} onChange={dim(k)}/></label>)}</div>
    <p className="pricing-calc">{t('AREA','المساحة')} <b>{area.toFixed(2)} m²</b> · {t('VOLUME','الحجم')} <b>{vol.toFixed(2)} m³</b></p>
-   <label>{t('ROOM VIDEO (MAX 45 MB)','فيديو الغرفة (حتى ٤٥ ميجابايت)')}<input ref={fileRef} className="pricing-file" name="video" type="file" accept="video/*" capture="environment" onChange={pick}/></label>
+   <div className="pricing-pick"><span className="pricing-pick-label">{t('ROOM VIDEO (MAX 45 MB)','فيديو الغرفة (حتى ٤٥ ميجابايت)')}</span><div className="pricing-pick-row"><button type="button" className="pricing-pick-btn" onClick={()=>cameraRef.current.click()}><Video size={16}/>{t('Record a video','تسجيل فيديو')}</button><button type="button" className="pricing-pick-btn" onClick={()=>galleryRef.current.click()}><ImageIcon size={16}/>{t('Choose from gallery','اختيار من المعرض')}</button></div><input ref={cameraRef} type="file" accept="video/*" capture="environment" hidden onChange={pick}/><input ref={galleryRef} type="file" accept="video/*" hidden onChange={pick}/></div>
    {preview&&<><video className="pricing-video" src={preview} controls playsInline/><button type="button" className="under-link pricing-remove" onClick={clear}><X size={14}/>{t('Remove / re-record','حذف / إعادة التصوير')}</button></>}
    {progress!==null&&<progress className="pricing-bar" value={progress} max="100"/>}
    <p className={`form-status ${status.err?'form-error':''}`} role="status" aria-live="polite">{status.text}</p>
