@@ -2,7 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import multer from 'multer';
+import rateLimit from 'express-rate-limit';
 const app = express();
+app.set('trust proxy', 1); // behind Render's proxy: rate limit by the real client IP
 const port = process.env.PORT || 3001;
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
 app.use(express.json({ limit: '20kb' }));
@@ -20,7 +22,15 @@ app.post('/api/consultations', (req, res) => {
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 45 * 1024 * 1024, files: 1 } });
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const dim = (v) => { const n = parseFloat(v); return Number.isFinite(n) && n > 0 && n < 1000 ? n : null; };
-app.post('/api/pricing', upload.single('video'), async (req, res) => {
+// Abuse limits: 10 requests/hour per IP, and at most 3 uploads in memory at once (each can be 45 MB).
+const limiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again later or message us on WhatsApp.' } });
+let active = 0;
+const capacity = (_req, res, next) => {
+  if (active >= 3) return res.status(503).json({ error: 'The server is busy. Please try again in a minute.' });
+  active++; res.on('close', () => active--); next();
+};
+app.post('/api/pricing', limiter, capacity, upload.single('video'), async (req, res) => {
+  if (req.body?.website) return res.json({ ok: true }); // honeypot: real visitors never see this field
   const { BOT_TOKEN, CHAT_ID } = process.env;
   if (!BOT_TOKEN || !CHAT_ID) return res.status(500).json({ error: 'Server is not configured.' });
   const name = (req.body.name || '').trim().slice(0, 100), phone = (req.body.phone || '').trim().slice(0, 50), address = (req.body.address || '').trim().slice(0, 300);
@@ -32,7 +42,15 @@ app.post('/api/pricing', upload.single('video'), async (req, res) => {
   form.append('chat_id', CHAT_ID); form.append('caption', caption); form.append('parse_mode', 'HTML'); form.append('supports_streaming', 'true');
   form.append('video', new Blob([req.file.buffer], { type: req.file.mimetype }), req.file.originalname || 'room.mp4');
   try {
-    const data = await (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendVideo`, { method: 'POST', body: form })).json();
+    const send = async () => (await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendVideo`, { method: 'POST', body: form })).json();
+    let data = await send();
+    // The group was upgraded to a supergroup: Telegram tells us the new id, so retry once instead of losing the request.
+    const moved = data.parameters?.migrate_to_chat_id;
+    if (!data.ok && moved) {
+      console.error(`CHAT_ID changed to ${moved}: update CHAT_ID in the server settings`);
+      form.set('chat_id', String(moved)); data = await send();
+      if (data.ok) process.env.CHAT_ID = String(moved);
+    }
     if (!data.ok) { console.error('Telegram error', data); return res.status(502).json({ error: 'Could not deliver your request. Please try again.' }); }
     res.json({ ok: true });
   } catch (e) { console.error(e); res.status(502).json({ error: 'Could not deliver your request. Please try again.' }); }
