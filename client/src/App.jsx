@@ -19,8 +19,23 @@ const MAX_VIDEO=45*1024*1024; // Telegram bots accept up to 50 MB
 function PricingForm({ar,modal,onClose}){
  const t=(en,a)=>ar?a:en;
  const [file,setFile]=useState(null); const [preview,setPreview]=useState('');
- const [progress,setProgress]=useState(null); const [status,setStatus]=useState({text:'',err:false}); const galleryRef=useRef(null); const cameraRef=useRef(null);
+ const [progress,setProgress]=useState(null); const [status,setStatus]=useState({text:'',err:false}); const galleryRef=useRef(null); const cameraRef=useRef(null); const dialogRef=useRef(null); const busy=progress!==null;
  useEffect(()=>()=>{if(preview)URL.revokeObjectURL(preview);},[preview]);
+ useEffect(()=>{ // popup: move focus in on open, give it back to the opener on close
+  if(!modal)return;const prev=document.activeElement;dialogRef.current.focus();
+  return()=>{if(prev&&prev.focus)prev.focus();};
+ },[modal]);
+ useEffect(()=>{ // popup: Esc closes (not mid-upload), Tab stays inside the dialog
+  if(!modal)return;const d=dialogRef.current;
+  const k=e=>{
+   if(e.key==='Escape'){if(!busy)onClose();return;}
+   if(e.key!=='Tab')return;
+   const f=[...d.querySelectorAll('button:not([disabled]),input:not([disabled]):not([tabindex="-1"]),textarea')].filter(el=>el.offsetParent!==null);
+   if(!f.length)return;const first=f[0],last=f[f.length-1],at=document.activeElement;
+   if(e.shiftKey&&(at===first||at===d)){e.preventDefault();last.focus();}else if(!e.shiftKey&&at===last){e.preventDefault();first.focus();}
+  };
+  addEventListener('keydown',k);return()=>removeEventListener('keydown',k);
+ },[modal,busy,onClose]);
  const clear=()=>{setFile(null);setPreview('');[galleryRef,cameraRef].forEach(r=>{if(r.current)r.current.value='';});};
  const pick=e=>{const f=e.target.files[0];if(!f)return clear();
   if(f.size>MAX_VIDEO){clear();return setStatus({err:true,text:t(`This video is ${(f.size/1048576).toFixed(1)} MB. The limit is 45 MB, please record a shorter clip.`,`حجم الفيديو ${(f.size/1048576).toFixed(1)} ميجابايت والحد الأقصى ٤٥ ميجابايت، من فضلك صوّر فيديو أقصر.`)});}
@@ -28,10 +43,11 @@ function PricingForm({ar,modal,onClose}){
  const submit=e=>{e.preventDefault();const form=e.currentTarget;
   if(!file)return setStatus({err:true,text:t('Please add a video of your room.','من فضلك أضف فيديو للغرفة.')});
   const xhr=new XMLHttpRequest();xhr.open('POST',`${import.meta.env.VITE_API_URL||''}/api/pricing`);
-  xhr.upload.onprogress=ev=>{if(ev.lengthComputable){const p=Math.round(ev.loaded/ev.total*100);setProgress(p);setStatus({text:t(`Uploading… ${p}%`,`جاري الرفع… ${p}%`)});}};
+  xhr.upload.onprogress=ev=>{if(ev.lengthComputable){const p=Math.round(ev.loaded/ev.total*100);setProgress(p);setStatus({text:p<100?t(`Uploading… ${p}%`,`جاري الرفع… ${p}%`):t('Sending to our team…','جاري الإرسال إلى فريقنا…')});}};
   xhr.onload=()=>{setProgress(null);
    if(xhr.status===200){form.reset();clear();setStatus({text:t('Thank you. We received your request and will contact you soon.','شكرًا لك. استلمنا طلبك وسنتواصل معك قريبًا.')});}
    else{let m=t('Something went wrong, please try again.','حدث خطأ، من فضلك حاول مرة أخرى.');try{m=JSON.parse(xhr.responseText).error||m;}catch{}setStatus({err:true,text:m+t(' You can also reach us on WhatsApp: 0106 631 0211.',' يمكنك أيضًا التواصل معنا على واتساب: 0106 631 0211.')});}};
+  xhr.timeout=180000;xhr.ontimeout=()=>{setProgress(null);setStatus({err:true,text:t('This is taking too long. Please try again, or reach us on WhatsApp: 0106 631 0211.','استغرق الأمر وقتًا طويلًا. حاول مرة أخرى أو تواصل معنا على واتساب: 0106 631 0211.')});};
   xhr.onerror=()=>{setProgress(null);setStatus({err:true,text:t('Network error. Please check your connection and try again.','خطأ في الاتصال. تأكد من الإنترنت وحاول مرة أخرى.')});};
   setProgress(0);setStatus({text:t('Uploading… 0%','جاري الرفع… ٠%')});const fd=new FormData(form);fd.set('video',file);xhr.send(fd);};
  const copy=<div className="reserve-copy"><div className="section-kicker">{t('PRELIMINARY PRICING','تسعير مبدئي')}</div><h2>{ar?<>اعرف السعر<br/><em>قبل أن نبدأ.</em></>:<>Know the price<br/><em>before we begin.</em></>}</h2><p>{t('Share your room measurements and a short video. Our team will review them and send you a preliminary price.','شارك مقاسات الغرفة وفيديو قصير، وسيراجعها فريقنا ويرسل لك سعرًا مبدئيًا.')}</p></div>;
@@ -46,7 +62,7 @@ function PricingForm({ar,modal,onClose}){
    <button className="button button-gold submit-button" type="submit" disabled={progress!==null}>{t('Request pricing','اطلب التسعير')} <ArrowUpRight size={16}/></button>
   </form>;
  if(!modal)return <section className="reserve section-pad" id="pricing">{copy}<div className="pricing-frame">{form}</div></section>;
- return <div className="pricing-overlay" onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}><div className="pricing-modal" role="dialog" aria-modal="true" aria-label={t('Preliminary pricing','تسعير مبدئي')}><button type="button" className="pricing-close" onClick={onClose} aria-label={t('Close','إغلاق')}><X size={18}/></button>{copy}{form}</div></div>;
+ return <div className="pricing-overlay" onMouseDown={e=>{if(e.target===e.currentTarget&&!busy)onClose();}}><div className="pricing-modal" ref={dialogRef} tabIndex="-1" role="dialog" aria-modal="true" aria-label={t('Preliminary pricing','تسعير مبدئي')}><button type="button" className="pricing-close" disabled={busy} onClick={onClose} aria-label={t('Close','إغلاق')}><X size={18}/></button>{copy}{form}</div></div>;
 }
 function App(){
  const [popup,setPopup]=useState(false); const [showPosters,setShowPosters]=useState(false); const [lang,setLang]=useState('en'); const [menuOpen,setMenuOpen]=useState(false); const [banner,setBanner]=useState(true); const ar=lang==='ar';
@@ -76,9 +92,9 @@ function App(){
   const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){setShowPosters(true);io.disconnect();}},{rootMargin:'800px 0px'});
   io.observe(sec);return()=>io.disconnect();
  },[]);
- useEffect(()=>{ // Esc closes, page behind does not scroll while open
-  if(!popup)return;const k=e=>{if(e.key==='Escape')setPopup(false);};addEventListener('keydown',k);document.body.style.overflow='hidden';
-  return()=>{removeEventListener('keydown',k);document.body.style.overflow='';};
+ useEffect(()=>{ // page behind does not scroll while the popup is open
+  if(!popup)return;document.body.style.overflow='hidden';
+  return()=>{document.body.style.overflow='';};
  },[popup]);
  useEffect(()=>{ // fade/slide elements in as they scroll into view (classes added here, so no-JS visitors see everything)
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;

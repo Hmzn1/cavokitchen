@@ -1,3 +1,5 @@
+# Documentation only: the live cavo-api service was created by hand in the Render dashboard,
+# so editing this file changes nothing. Change settings (plan, env vars, commands) in the dashboard.
 services:
   - type: web
     name: cavo-api

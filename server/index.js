@@ -6,7 +6,10 @@ import rateLimit from 'express-rate-limit';
 const app = express();
 app.set('trust proxy', 1); // behind Render's proxy: rate limit by the real client IP
 const port = process.env.PORT || 3001;
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }));
+// CLIENT_ORIGIN may list several sites, comma-separated; the www. twin of each https site is allowed too.
+const origins = (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',').map((o) => o.trim()).filter(Boolean);
+const allowed = origins.flatMap((o) => (/^https:\/\/(?!www\.)/.test(o) ? [o, o.replace('https://', 'https://www.')] : [o]));
+app.use(cors({ origin: allowed }));
 app.use(express.json({ limit: '20kb' }));
 app.get('/api/health', (_req, res) => res.json({ status: 'ok', service: 'cavo-kitchen-api' }));
 app.post('/api/consultations', (req, res) => {
@@ -57,6 +60,7 @@ app.post('/api/pricing', limiter, capacity, upload.single('video'), async (req, 
 });
 app.use((err, _req, res, next) => {
   if (err.code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'The video is larger than 45 MB.' });
+  if (err instanceof multer.MulterError) return res.status(400).json({ error: 'The upload was not valid. Please try again.' });
   next(err);
 });
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
