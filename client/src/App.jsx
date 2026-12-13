@@ -76,14 +76,17 @@ function App(){
   const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){setShowPosters(true);io.disconnect();}},{rootMargin:'800px 0px'});
   io.observe(sec);return()=>io.disconnect();
  },[]);
- useEffect(()=>{ // show the pricing popup once per visit, a few seconds after arrival
-  if(sessionStorage.getItem('pricingPopup')||location.hash==='#pricing')return;
-  const id=setTimeout(()=>{sessionStorage.setItem('pricingPopup','1');setPopup(true);},8000);return()=>clearTimeout(id);
- },[]);
  useEffect(()=>{ // Esc closes, page behind does not scroll while open
   if(!popup)return;const k=e=>{if(e.key==='Escape')setPopup(false);};addEventListener('keydown',k);document.body.style.overflow='hidden';
   return()=>{removeEventListener('keydown',k);document.body.style.overflow='';};
  },[popup]);
+ useEffect(()=>{ // fade/slide elements in as they scroll into view (classes added here, so no-JS visitors see everything)
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window))return;
+  const groups=['.hero-copy > *','.intro .section-kicker','.intro h2','.intro-copy','.food-head > div','.food-head > p','.food-grid','.menu-note','.quote-mark','.quote > p','.quote-byline','.process-steps > div','.process-instagram','.reviews .section-kicker','.reviews h2','.reviews-intro','.review-wrap','.reserve-copy','.pricing-frame','.footer-top','.branch-card','.footer-bottom'];
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting||e.boundingClientRect.top<0){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+  groups.forEach(g=>document.querySelectorAll(g).forEach((el,i)=>{el.classList.add('reveal');el.style.setProperty('--d',`${Math.min(i,5)*.09}s`);io.observe(el);}));
+  return()=>io.disconnect();
+ },[]);
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=ar?'rtl':'ltr';},[lang,ar]);
  return <div className={`site ${ar?'site-ar':''}`} lang={lang} dir={ar?'rtl':'ltr'}>
   {banner&&<div className="announce" role="region" aria-label={ar?'إعلان':'Announcement'}><span className="announce-tag">{ar?'فرع جديد':'NEW BRANCH'}</span><p>{ar?<>كافو يفتتح قريبًا في <b>سنترادا هاب مول — الشيخ زايد</b>، الجيزة</>:<>CAVO is opening at <b>Centrada Hub Mall — Sheikh Zayed</b>, Giza</>}</p><a href={centradaMap} target="_blank" rel="noreferrer"><MapPin size={13}/>{ar?'الموقع على الخريطة':'View location'}</a><button className="announce-close" onClick={()=>setBanner(false)} aria-label={ar?'إغلاق':'Dismiss announcement'}><X size={14}/></button></div>}
