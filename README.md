@@ -25,4 +25,6 @@ Deploy the generated `client/dist` folder to any static host (Netlify, Vercel, C
 
 Copy the `.mp4` into `client/public/reviews/` as `review-05.mp4` (and so on), then add its path to the `reviews` array in `client/src/App.jsx`.
 
+Before uploading a new video, shrink it with `bash scripts/compress-review-videos.sh <originals> <out>` (720p, faststart), and make a poster for it: a 432x768 WebP in `client/public/posters/` with the same number (`review-19.webp`). The site loads the posters from there and only downloads a video when someone taps play.
+
 The Express API (`POST /api/consultations`) is not used by the site yet; it only logs inquiries and stores nothing.

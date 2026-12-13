@@ -12,7 +12,11 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap" />
+    <!-- fonts load without holding up the first paint -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Playfair+Display:ital,wght@0,400;0,500;1,400&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Playfair+Display:ital,wght@0,400;0,500;1,400&amp;display=swap" /></noscript>
+    <!-- hero photo starts downloading before the app's JavaScript runs -->
+    <link rel="preload" as="image" href="/kitchen-01-1080.webp" imagesrcset="/kitchen-01-720.webp 720w, /kitchen-01-1080.webp 1080w" imagesizes="100vw" fetchpriority="high" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CAVO Kitchen" />
     <meta property="og:title" content="CAVO Kitchen | Custom Kitchens in New Cairo, Egypt" />
